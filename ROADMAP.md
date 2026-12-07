@@ -22,10 +22,14 @@ Items that would need a new tool installed say so, so the dependency can be agre
 | 6 | [Parameters](#6-parameters) | a, b | No | |
 | 7 | [Slicer stats](#7-slicer-stats) | a | Yes (slicer CLI) | 1 |
 | 8 | [Show OpenSCAD errors and warnings](#8-show-openscad-errors-and-warnings) | a, b | No | |
+| 9 | [Cross-section measurement](#9-cross-section-measurement) | a, b | No (maybe Python) | 2 |
+| 10 | [Section view in previews](#10-section-view-in-previews) | b | No | 3 |
+| 11 | [Fit and tolerance guidance](#11-fit-and-tolerance-guidance) | a | No | |
 
-Item 8 is small and closes a gap in the current scripts, so it is a good first step. After it, the mesh check comes
-first because "PASSED" is the pipeline's main promise and currently its least reliable part. Dimension overlay reuses
-its STL parsing.
+Item 8 is small and closes a gap in the current scripts, so it is a good first step. Item 11 is docs only and can go
+in at any time. After those, the mesh check comes first because "PASSED" is the pipeline's main promise and currently
+its least reliable part. Dimension overlay reuses its STL parsing, and cross-section measurement extends it to inner
+sizes.
 
 Several items include ideas from forks of the upstream repo, reviewed in December 2026; each names its source fork.
 None of those forks has a LICENSE file, so take the ideas only and write the code from scratch.
@@ -184,6 +188,10 @@ version. It also allows printing variants, such as one phone stand per phone mod
   floating-parts warning stays meaningful and no part gets left out because of a default value.
 - **Naming:** parts and parameter variants get a name suffix (`_lid`, `_w80`), not a new version number. A new version
   number means the design changed.
+- **Clearance sweep** (from the dust adapter, December 2026): a fit-test part can print several labelled copies at
+  different clearances (e.g. 0.1 / 0.3 / 0.5 mm) in one go, so one print finds the right fit instead of several
+  reprints. Convention: a `fit_test` part plus a list parameter such as `fit_test_clearances = [0.1, 0.3, 0.5]`, with
+  the clearance value engraved on each piece.
 
 **Open questions:**
 - How should the variant suffix be built from `-D` values when several are set?
@@ -223,13 +231,76 @@ searches only for warnings, never for `ERROR:`. The earlier script fixes didn't 
 - Keep the exit-code check, and also look for diagnostic lines starting with `ERROR:`, `WARNING:` or `TRACE:`.
   Matching only at the start of a line keeps text the model prints with `echo()` from counting.
 - Fail on `ERROR:`. Print warnings, and if the list is cut short, say how many lines were left out.
+- Also show `ECHO:` lines, in their own section and never counted as warnings. Models use `echo()` to report derived
+  sizes (the dust adapter echoes its bore diameters), and `render-scad.sh` currently discards them on success.
 
 **Open questions:**
 - Can real OpenSCAD exit 0 while printing `ERROR:` lines? Check with the installed version before deciding how strict
   to be.
 
 **Done when:** stub tests cover both cases: a successful run with an `ERROR:` line fails, and one with a `WARNING:`
-line succeeds and shows the warning.
+line succeeds and shows the warning, and `ECHO:` lines are shown without counting as warnings.
+
+## 9. Cross-section measurement
+
+**What:** A script that slices an STL at a given height and reports the diameters and wall thickness of each outline.
+
+**Why:** Item 2's bounding box measures only the outside of the whole model. Parts that fit real objects fail on
+inner sizes: a bore 0.2 mm undersize looks identical in every render. On the dust adapter (December 2026), slicing the
+mesh was the check that confirmed the bores came out at 40.50 and 35.60 mm.
+
+**Approach:**
+- `measure-slice.sh <file.stl> --z <height> [--z ...]`: import the STL into a temporary .scad with
+  `projection(cut=true)`, export SVG, and parse the outlines. No new tool needed.
+- Per outline, report the centre, vertex diameter and flat-to-flat diameter (`2r·cos(180°/n)`), which is the size a
+  mating part touches. Report the radial gap between nested outlines as wall thickness.
+- Use the known closing vertex correctly: a throwaway version of this counted the repeated closing point twice, which
+  shifted the computed centre and gave a wrong diameter. Test against fixture SVGs with known sizes.
+- Optionally `--expect-dia D[,D...] --tolerance mm` to turn the report into a check, like item 2's `--expect-size`.
+
+**Open questions:**
+- Is Python acceptable for the parsing, or should it stay in `awk`?
+- Slice heights are model-specific. Should models declare their measurement heights (e.g. via `echo`) so the skill can
+  find them?
+
+**Done when:** the script reports correct diameters and wall thickness for fixture slices of a ring and of a non-round
+outline, and the `/openscad` skill uses it for models with fits.
+
+## 10. Section view in previews
+
+**What:** `render-scad.sh --section <x|y>` renders the model cut in half, so the inside is visible.
+
+**Why:** For hollow parts, every outside view hides what matters: stop lips, inner chamfers, wall thickness at
+transitions. The dust adapter needed a hand-written `cutaway` parameter to show its inside.
+
+**Approach:**
+- Generate a temporary wrapper .scad that `include`s the model inside `difference()` with a large cube, so models need
+  no changes. Pass `-D` overrides through as usual.
+- Combine with item 3: a section can be one more view in the multi-view set.
+
+**Open questions:**
+- `include` runs the model's top-level code, which is what we want here, but a model that already removes geometry
+  for display might clash. Is a wrapper enough, or should models expose a `section` variable by convention?
+
+**Done when:** one option produces a section render of any model without editing it.
+
+## 11. Fit and tolerance guidance
+
+**What:** Add printability tips to `CLAUDE.md` and the `/openscad` skill for parts that must fit real objects.
+
+**Why:** The current `$fn` tip mentions only smoothness. On holes the polygon flats sit inside the nominal circle, so
+at `$fn=32` a ~40 mm bore comes out ~0.2 mm undersize, most of a typical 0.3 mm clearance.
+
+**Approach:** docs only. Tips to add:
+- Scale bore radii by `1/cos(180/$fn)` (or use a high `$fn`) so holes come out at their nominal size.
+- Keep measured sizes and diametral clearances as separate parameters; derive the bore from both.
+- Give mating parts a fit-test mode that outputs thin slices of the real geometry, printed the same way up as the real
+  part (mouth down, so a lead-in chamfer absorbs first-layer squish).
+- Tune clearances from the fit test, never the measured values.
+
+**Open questions:** none; this can be done any time.
+
+**Done when:** `CLAUDE.md` and the `/openscad` skill carry these tips.
 
 ---
 
