@@ -12,8 +12,8 @@ RENDER_MODE="preview"
 OUTPUT=""
 CAMERA=""
 
-# OpenSCAD path (macOS default)
-OPENSCAD="/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
+# OpenSCAD path (macOS default; override with the OPENSCAD env var)
+OPENSCAD="${OPENSCAD:-/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD}"
 
 # Check if OpenSCAD exists
 if [[ ! -x "$OPENSCAD" ]]; then
@@ -126,17 +126,17 @@ CMD+=("$INPUT")
 echo "Rendering: $INPUT -> $OUTPUT"
 echo "Mode: $RENDER_MODE, Size: $SIZE"
 
-if OUTPUT=$("${CMD[@]}" 2>&1); then
+if OPENSCAD_LOG=$("${CMD[@]}" 2>&1); then
     if [[ -f "$OUTPUT" ]]; then
         echo "Success: Preview saved to $OUTPUT"
     else
-        # OpenSCAD succeeded but check if file exists
-        if [[ -f "${BASENAME}_preview.png" ]]; then
-            echo "Success: Preview saved to ${BASENAME}_preview.png"
-        fi
+        echo "Error: OpenSCAD finished but did not create $OUTPUT"
+        echo "OpenSCAD output:"
+        echo "$OPENSCAD_LOG"
+        exit 1
     fi
 else
     echo "OpenSCAD output:"
-    echo "$OUTPUT"
+    echo "$OPENSCAD_LOG"
     exit 1
 fi

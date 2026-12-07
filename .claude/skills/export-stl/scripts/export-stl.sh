@@ -10,8 +10,8 @@ set -e
 OUTPUT=""
 FORMAT="binstl"  # Binary STL by default
 
-# OpenSCAD path (macOS default)
-OPENSCAD="/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
+# OpenSCAD path (macOS default; override with the OPENSCAD env var)
+OPENSCAD="${OPENSCAD:-/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD}"
 
 # Check if OpenSCAD exists
 if [[ ! -x "$OPENSCAD" ]]; then
@@ -105,14 +105,17 @@ CMD+=("$INPUT")
 
 # Run OpenSCAD and capture all output (warnings go to stderr)
 echo "Rendering and exporting..."
-RESULT=$("${CMD[@]}" 2>&1) || true
-EXIT_CODE=$?
+if RESULT=$("${CMD[@]}" 2>&1); then
+    EXIT_CODE=0
+else
+    EXIT_CODE=$?
+fi
 
 # Check for geometry warnings
 WARNINGS=""
 HAS_ISSUES=false
 
-if echo "$RESULT" | grep -qi "not.*manifold\|non-manifold"; then
+if echo "$RESULT" | grep -qiE "not.*manifold|non-manifold"; then
     WARNINGS="$WARNINGS\n- Non-manifold geometry detected (mesh has holes)"
     HAS_ISSUES=true
 fi
@@ -127,16 +130,15 @@ if echo "$RESULT" | grep -qi "degenerate"; then
     HAS_ISSUES=true
 fi
 
-if echo "$RESULT" | grep -qi "WARNING\|warning"; then
-    # Capture other warnings
-    OTHER_WARNS=$(echo "$RESULT" | grep -i "warning" | head -5)
-    if [[ -n "$OTHER_WARNS" ]]; then
-        WARNINGS="$WARNINGS\n- Other warnings:\n$OTHER_WARNS"
-    fi
+OTHER_WARNS=$(echo "$RESULT" | grep -i "warning" | head -5 || true)
+if [[ -n "$OTHER_WARNS" ]]; then
+    WARNINGS="$WARNINGS\n- OpenSCAD warnings:\n$OTHER_WARNS"
+    HAS_ISSUES=true
 fi
 
-# Check if export succeeded
-if [[ -f "$OUTPUT" ]]; then
+# A leftover STL from an earlier run must not count as success,
+# so require both a clean exit and the output file
+if [[ "$EXIT_CODE" == 0 && -f "$OUTPUT" ]]; then
     SIZE=$(ls -lh "$OUTPUT" | awk '{print $5}')
 
     # Get triangle count from binary STL
@@ -148,7 +150,7 @@ if [[ -f "$OUTPUT" ]]; then
     echo "--- Export Results ---"
     echo "Output: $OUTPUT"
     echo "Size: $SIZE"
-    if [[ -n "$TRIANGULAR" ]]; then
+    if [[ -n "$TRIANGLES" ]]; then
         echo "Triangles: $TRIANGLES"
     fi
 
@@ -165,10 +167,9 @@ if [[ -f "$OUTPUT" ]]; then
         echo "- Self-intersect: Use union() to properly combine overlapping shapes"
         echo "- Degenerate: Check for very thin or zero-thickness features"
     else
-        echo "STATUS: PASSED - No geometry issues detected"
-        echo "- Mesh appears manifold (watertight)"
-        echo "- No self-intersections found"
-        echo "- Ready for slicing"
+        # Only OpenSCAD's console output was checked, not the mesh itself
+        echo "STATUS: PASSED - OpenSCAD reported no geometry warnings"
+        echo "- Check the model in your slicer before printing"
     fi
 
     echo ""
@@ -183,6 +184,7 @@ if [[ -f "$OUTPUT" ]]; then
 else
     echo ""
     echo "--- Export Failed ---"
+    echo "OpenSCAD exit code: $EXIT_CODE"
     echo "OpenSCAD output:"
     echo "$RESULT"
     echo ""

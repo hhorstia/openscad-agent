@@ -30,7 +30,9 @@ if [[ -z "$EXISTING" ]]; then
     echo "Create: ${MODEL_NAME}_001.scad"
 else
     # Extract version number and increment
-    CURRENT_VERSION=$(echo "$EXISTING" | sed -E "s/${MODEL_NAME}_([0-9]{3})\.scad/\1/")
+    # Parameter expansion rather than sed, so names with regex characters work
+    CURRENT_VERSION="${EXISTING%.scad}"
+    CURRENT_VERSION="${CURRENT_VERSION##*_}"
     NEXT_NUM=$((10#$CURRENT_VERSION + 1))
     NEXT_VERSION=$(printf "%03d" $NEXT_NUM)
 
