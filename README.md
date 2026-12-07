@@ -109,4 +109,4 @@ Planned improvements are listed in [ROADMAP.md](ROADMAP.md).
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
