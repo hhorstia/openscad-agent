@@ -31,10 +31,13 @@ Renders .scad files to PNG images for visual verification. Use this to see what 
 
 ### `/export-stl` - Export to STL with Validation
 
-Converts finalized OpenSCAD designs to STL format with automatic geometry validation:
-- Checks for non-manifold geometry (holes in mesh)
-- Detects self-intersecting shapes
-- Warns about degenerate faces
+Converts finalized OpenSCAD designs to STL format and flags the geometry warnings OpenSCAD reports:
+- Non-manifold geometry (holes in mesh)
+- Self-intersecting shapes
+- Degenerate faces
+- Any other OpenSCAD warning
+
+It does not inspect the mesh itself, so PASSED means OpenSCAD reported no warnings.
 
 **When to use:** After iterating on the design and confirming it looks right in previews.
 
@@ -46,7 +49,7 @@ Converts finalized OpenSCAD designs to STL format with automatic geometry valida
 
 - Use underscores in model names
 - Use 3-digit zero-padded version numbers (001, 002, etc.)
-- Each version gets matching .scad, .png, and .stl files
+- Each version gets matching .scad and .png files; only the final version is exported to .stl (the examples below show the full chain for one version)
 
 Examples:
 - `phone_stand_001.scad` → `phone_stand_001.png` → `phone_stand_001.stl`

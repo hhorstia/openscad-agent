@@ -11,7 +11,7 @@ This project provides an AI-assisted workflow for designing 3D models through na
 - **Natural language 3D modeling**: Describe objects in plain English and get OpenSCAD code
 - **Iterative refinement**: Each design iteration is versioned (e.g., `model_001.scad`, `model_002.scad`)
 - **Visual feedback loop**: Automatic PNG rendering lets the agent see and self-correct its work
-- **Geometry validation**: STL export checks for non-manifold geometry and other printability issues
+- **Geometry validation**: STL export flags non-manifold geometry and other warnings that OpenSCAD reports
 
 ## Requirements
 
@@ -56,14 +56,24 @@ The agent will:
 ```
 .
 ├── .claude/
-│   ├── settings.local.json    # Claude Code permissions
 │   └── skills/
 │       ├── openscad/          # Main modeling skill
 │       ├── preview-scad/      # PNG rendering skill
 │       └── export-stl/        # STL export with validation
+├── tests/                     # Tests for the skill scripts
 ├── CLAUDE.md                  # Agent instructions
 └── *.scad / *.png / *.stl     # Generated models, previews, and exports
 ```
+
+## Testing
+
+The skill scripts have tests that run against a stub `openscad`, so OpenSCAD does not need to be installed:
+
+```bash
+tests/run-tests.sh
+```
+
+The scripts use the `OPENSCAD` environment variable, when set, as the path to the OpenSCAD binary.
 
 ## Example Session
 
@@ -89,8 +99,8 @@ Recessed the upper cabinet so the keyboard is more visible.
 > export it
 
 Exporting mini_piano_003.stl...
-Geometry validation: PASSED
-Ready for slicing!
+STATUS: PASSED - OpenSCAD reported no geometry warnings
+RESULT: Export successful
 ```
 
 ## License

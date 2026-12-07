@@ -119,4 +119,4 @@ Once the design looks correct in PNG previews:
 - Keep each version's changes focused on specific improvements
 - Document what changed between versions in your response to the user
 - Only export to STL once the preview looks correct
-- Always run slice-check before considering a model print-ready
+- Always check the `/export-stl` validation result before considering a model print-ready

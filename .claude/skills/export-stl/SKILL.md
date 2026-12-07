@@ -1,6 +1,6 @@
 ---
 name: export-stl
-description: Export OpenSCAD (.scad) files to STL format with geometry validation. Checks for non-manifold geometry, self-intersections, and other printability issues.
+description: Export OpenSCAD (.scad) files to STL format with geometry validation. Flags non-manifold, self-intersection and other warnings that OpenSCAD reports during export.
 allowed-tools:
   - Bash(*/export-stl.sh*)
   - Read
@@ -30,13 +30,16 @@ Use this skill after:
 
 ## Geometry Validation
 
-During export, the script checks for common printability issues:
+During export, the script scans OpenSCAD's output for warnings about common printability issues:
 
 - **Non-manifold geometry** - Mesh has holes or edges shared by more than 2 faces
 - **Self-intersecting geometry** - Parts of the model overlap incorrectly
 - **Degenerate faces** - Zero-area triangles that can cause slicer issues
+- **Any other OpenSCAD warning** - Shown so it can be reviewed
 
-If issues are detected, the export still completes but warnings are shown with guidance on how to fix them.
+The script does not inspect the mesh itself, so a PASSED status means OpenSCAD reported no warnings, not that the mesh is guaranteed to be watertight. Check the model in your slicer before printing.
+
+If issues are detected, the export still completes but warnings are shown with guidance on how to fix them. If OpenSCAD fails, the script exits with an error even if an older STL file exists.
 
 ## Example
 
@@ -49,10 +52,8 @@ After `phone_stand_003.scad` looks good in preview:
 Output:
 ```
 --- Geometry Validation ---
-STATUS: PASSED - No geometry issues detected
-- Mesh appears manifold (watertight)
-- No self-intersections found
-- Ready for slicing
+STATUS: PASSED - OpenSCAD reported no geometry warnings
+- Check the model in your slicer before printing
 ```
 
 ## Workflow Integration
