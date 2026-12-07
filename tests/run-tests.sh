@@ -180,6 +180,44 @@ test_version_name_with_regex_characters() {
     expect_contains "Next version: a+b_002"
 }
 
+# --- installing the skills elsewhere ---
+
+# Skills get symlinked into ~/.claude/skills and used from other project folders,
+# so their docs must not point at script paths inside this repo.
+test_skill_docs_have_no_repo_relative_script_paths() {
+    OUT=$(grep -n '\.claude/skills/' "$SCRIPTS"/*/SKILL.md)
+    RC=$?
+    [[ "$RC" != 0 ]] || fail "SKILL.md files still reference .claude/skills/ paths"
+}
+
+# Each skill must call its scripts through ${CLAUDE_SKILL_DIR}, every such path must
+# exist, and every command in the body must be pre-approved by an identical
+# allowed-tools entry (permission rules match the command text literally).
+test_skill_script_paths_resolve_and_are_allowed() {
+    local skill_md skill_dir paths path resolved allowed
+    for skill_md in "$SCRIPTS"/*/SKILL.md; do
+        skill_dir=$(dirname "$skill_md")
+        paths=$(grep -o '"${CLAUDE_SKILL_DIR}/[^"]*"' "$skill_md" | sort -u)
+        [[ -n "$paths" ]] || fail "$skill_md has no \${CLAUDE_SKILL_DIR} script paths"
+        # The frontmatter is everything between the first two "---" lines
+        allowed=$(awk 'NR == 1 && /^---$/ { inside = 1; next } inside && /^---$/ { exit } inside' "$skill_md")
+        while IFS= read -r path; do
+            resolved="${path//\"/}"
+            resolved="$skill_dir${resolved#\$\{CLAUDE_SKILL_DIR\}}"
+            [[ -x "$resolved" ]] || fail "$skill_md: $path does not resolve to an executable script"
+            [[ "$allowed" == *"Bash($path *)"* ]] || fail "$skill_md: no allowed-tools entry Bash($path *)"
+        done <<< "$paths"
+    done
+}
+
+test_scripts_work_through_a_symlinked_skills_dir() {
+    ln -s "$SCRIPTS" linked-skills
+    run linked-skills/preview-scad/scripts/render-scad.sh model.scad --output model_001.png
+    expect_exit 0
+    expect_contains "Success: Preview saved to model_001.png"
+    [[ -f model_001.png ]] || fail "expected model_001.png in the current folder"
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^test_' | grep -v '^test_case$'); do
     test_case "$t"
 done

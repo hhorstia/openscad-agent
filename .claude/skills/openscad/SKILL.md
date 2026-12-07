@@ -2,8 +2,8 @@
 name: openscad
 description: Create versioned OpenSCAD (.scad) files for 3D printing, render previews, and compare iterations. Use this when designing or iterating on 3D models.
 allowed-tools:
-  - Bash(*/render-scad.sh*)
-  - Bash(*/version-scad.sh*)
+  - Bash("${CLAUDE_SKILL_DIR}/../preview-scad/scripts/render-scad.sh" *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/version-scad.sh" *)
   - Read
   - Write
   - Glob
@@ -13,6 +13,9 @@ allowed-tools:
 
 Create versioned OpenSCAD files, render previews, and compare iterations for 3D printing designs.
 
+Run the commands below from the project folder that holds the `.scad` files; the scripts read and write files there.
+They use the `preview-scad` skill's script, so that skill must be installed next to this one.
+
 ## Workflow
 
 ### 1. Determine the Next Version Number
@@ -20,7 +23,7 @@ Create versioned OpenSCAD files, render previews, and compare iterations for 3D 
 Before creating a new .scad file, find existing versions:
 
 ```bash
-.claude/skills/openscad/scripts/version-scad.sh <name>
+"${CLAUDE_SKILL_DIR}/scripts/version-scad.sh" <name>
 ```
 
 This returns the next version number and filename. For example, if `piano_001.scad` exists, it returns `piano_002`.
@@ -32,7 +35,7 @@ Write the OpenSCAD code to the versioned filename (e.g., `piano_002.scad`).
 ### 3. Render the Preview
 
 ```bash
-.claude/skills/preview-scad/scripts/render-scad.sh <name>_<version>.scad --output <name>_<version>.png
+"${CLAUDE_SKILL_DIR}/../preview-scad/scripts/render-scad.sh" <name>_<version>.scad --output <name>_<version>.png
 ```
 
 This creates a PNG with the matching version number (e.g., `piano_002.png`).
@@ -72,7 +75,7 @@ User asks for a piano model:
 
 1. Check for existing versions:
    ```bash
-   .claude/skills/openscad/scripts/version-scad.sh piano
+   "${CLAUDE_SKILL_DIR}/scripts/version-scad.sh" piano
    ```
    Output: `piano_001` (no existing files)
 
@@ -80,7 +83,7 @@ User asks for a piano model:
 
 3. Render preview:
    ```bash
-   .claude/skills/preview-scad/scripts/render-scad.sh piano_001.scad --output piano_001.png
+   "${CLAUDE_SKILL_DIR}/../preview-scad/scripts/render-scad.sh" piano_001.scad --output piano_001.png
    ```
 
 4. Read `piano_001.png` to inspect the result

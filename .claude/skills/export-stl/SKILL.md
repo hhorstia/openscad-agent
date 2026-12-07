@@ -2,7 +2,7 @@
 name: export-stl
 description: Export OpenSCAD (.scad) files to STL format with geometry validation. Flags non-manifold, self-intersection and other warnings that OpenSCAD reports during export.
 allowed-tools:
-  - Bash(*/export-stl.sh*)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/export-stl.sh" *)
   - Read
 ---
 
@@ -18,8 +18,10 @@ Use this skill after:
 
 ## Usage
 
+Run it from the project folder that holds the `.scad` file; the STL is written there.
+
 ```bash
-.claude/skills/export-stl/scripts/export-stl.sh <input.scad> [options]
+"${CLAUDE_SKILL_DIR}/scripts/export-stl.sh" <input.scad> [options]
 ```
 
 ### Options
@@ -47,7 +49,7 @@ If issues are detected, the export still completes but warnings are shown with g
 After `phone_stand_003.scad` looks good in preview:
 
 ```bash
-.claude/skills/export-stl/scripts/export-stl.sh phone_stand_003.scad
+"${CLAUDE_SKILL_DIR}/scripts/export-stl.sh" phone_stand_003.scad
 ```
 
 Output:

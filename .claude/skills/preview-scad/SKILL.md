@@ -2,7 +2,7 @@
 name: preview-scad
 description: Render OpenSCAD (.scad) files to PNG images for visual verification. Use this after creating or modifying .scad files to see the 3D result and self-correct if needed.
 allowed-tools:
-  - Bash(*/render-scad.sh*)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/render-scad.sh" *)
   - Read
 ---
 
@@ -25,8 +25,10 @@ Render OpenSCAD files to PNG images so you can visually verify your work.
 
 ## Running the Render Script
 
+Run it from the project folder that holds the `.scad` file; the PNG is written there.
+
 ```bash
-.claude/skills/preview-scad/scripts/render-scad.sh <input.scad> [options]
+"${CLAUDE_SKILL_DIR}/scripts/render-scad.sh" <input.scad> [options]
 ```
 
 ### Options
@@ -44,7 +46,7 @@ Render OpenSCAD files to PNG images so you can visually verify your work.
 After creating `phone_stand.scad`:
 
 ```bash
-.claude/skills/preview-scad/scripts/render-scad.sh phone_stand.scad
+"${CLAUDE_SKILL_DIR}/scripts/render-scad.sh" phone_stand.scad
 ```
 
 Then read the generated `phone_stand_preview.png` to see the result.
