@@ -37,6 +37,7 @@ Render OpenSCAD files to PNG images so you can visually verify your work.
 - `--colorscheme <name>` - Color scheme (default: `Cornfield`)
 - `--render` - Full render mode (slower, more accurate)
 - `--preview` - Preview mode (faster, default)
+- `-D <var=value>` - Override a variable in the .scad file, passed straight to OpenSCAD (repeatable). Quote string values: `-D 'mode="fit_test"'`
 
 ## Example
 

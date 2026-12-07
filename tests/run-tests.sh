@@ -38,6 +38,16 @@ expect_not_contains() {
     [[ "$OUT" != *"$1"* ]] || fail "expected output not to contain: $1"
 }
 
+# Checks that the stub received these arguments as consecutive, intact words.
+expect_args_contain() {
+    local expected
+    expected=$(printf '%s\n' "$@")
+    [[ -f args.txt ]] || fail "openscad was not called"
+    # Newlines on both sides so only whole arguments match
+    [[ $'\n'"$(cat args.txt)"$'\n' == *$'\n'"$expected"$'\n'* ]] \
+        || fail "expected openscad args to contain: $*"$'\n'"    got: $(tr '\n' ' ' < args.txt)"
+}
+
 expect_exit() {
     [[ "$RC" == "$1" ]] || fail "expected exit code $1, got $RC"
 }
@@ -80,6 +90,24 @@ test_render_fails_when_no_image_is_written() {
     expect_contains "did not create model_001.png"
 }
 
+test_render_forwards_define() {
+    STUB_ARGS_FILE=args.txt run "$RENDER" model.scad -D 'mode="fit_test"'
+    expect_exit 0
+    expect_args_contain -D 'mode="fit_test"'
+}
+
+test_render_forwards_several_defines_in_order() {
+    STUB_ARGS_FILE=args.txt run "$RENDER" model.scad -D 'mode="fit_test"' -D 'cutaway=true'
+    expect_exit 0
+    expect_args_contain -D 'mode="fit_test"' -D 'cutaway=true'
+}
+
+test_render_define_without_value_fails() {
+    run "$RENDER" model.scad -D
+    expect_failure
+    expect_contains "Error: -D needs a value"
+}
+
 test_render_failure_shows_openscad_output() {
     STUB_EXIT=1 STUB_WRITE=0 STUB_STDERR="ERROR: Parser error" run "$RENDER" model.scad
     expect_failure
@@ -92,6 +120,19 @@ test_export_reports_triangle_count() {
     STUB_TRIANGLES=42 run "$EXPORT" model.scad
     expect_exit 0
     expect_contains "Triangles: 42"
+}
+
+test_export_forwards_define() {
+    STUB_ARGS_FILE=args.txt run "$EXPORT" model.scad -D 'mode="fit_test"' --output model_fit.stl
+    expect_exit 0
+    expect_args_contain -D 'mode="fit_test"'
+    expect_contains "Output: model_fit.stl"
+}
+
+test_export_define_without_value_fails() {
+    run "$EXPORT" model.scad -D
+    expect_failure
+    expect_contains "Error: -D needs a value"
 }
 
 test_export_fails_when_openscad_fails_despite_stale_stl() {

@@ -98,6 +98,7 @@ See `/preview-scad` for full rendering options:
 - `--colorscheme <name>` - Color scheme (default: `Cornfield`)
 - `--render` - Full render mode (slower, more accurate)
 - `--preview` - Preview mode (faster, default)
+- `-D <var=value>` - Override a variable in the .scad file (repeatable), e.g. `-D 'mode="fit_test"'`
 
 ## Next Steps
 

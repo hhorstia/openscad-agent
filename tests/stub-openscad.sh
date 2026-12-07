@@ -6,6 +6,11 @@
 #   STUB_EXIT       exit code (default 0)
 #   STUB_WRITE      1 to write the -o file, 0 to skip it (default 1)
 #   STUB_TRIANGLES  triangle count written into a binary STL (default 12)
+#   STUB_ARGS_FILE  if set, every argument is written to this file, one per line
+
+if [[ -n "$STUB_ARGS_FILE" ]]; then
+    printf '%s\n' "$@" > "$STUB_ARGS_FILE"
+fi
 
 OUT=""
 FORMAT=""

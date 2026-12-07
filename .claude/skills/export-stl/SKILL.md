@@ -27,6 +27,7 @@ Use this skill after:
 - `--output <path>` - Custom output path (default: `<input>.stl`)
 - `--binary` - Export binary STL (smaller file, default)
 - `--ascii` - Export ASCII STL (human-readable)
+- `-D <var=value>` - Override a variable in the .scad file, passed straight to OpenSCAD (repeatable). Use it to export a model's alternate modes with the same validation, e.g. `-D 'mode="fit_test"' --output model_fit_test.stl`
 
 ## Geometry Validation
 

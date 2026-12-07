@@ -9,6 +9,7 @@ set -e
 # Default values
 OUTPUT=""
 FORMAT="binstl"  # Binary STL by default
+DEFINES=()
 
 # OpenSCAD path (macOS default; override with the OPENSCAD env var)
 OPENSCAD="${OPENSCAD:-/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD}"
@@ -40,6 +41,11 @@ while [[ $# -gt 0 ]]; do
             FORMAT="asciistl"
             shift
             ;;
+        -D)
+            [[ $# -ge 2 ]] || { echo "Error: -D needs a value, e.g. -D 'mode=\"fit_test\"'"; exit 1; }
+            DEFINES+=("-D" "$2")
+            shift 2
+            ;;
         --help|-h)
             echo "Usage: export-stl.sh <input.scad> [options]"
             echo ""
@@ -47,6 +53,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --output <path>   Output STL path (default: <input>.stl)"
             echo "  --binary          Binary STL format (default, smaller)"
             echo "  --ascii           ASCII STL format (human-readable)"
+            echo "  -D <var=value>    Override a variable in the .scad file (repeatable)"
             echo ""
             echo "Performs geometry validation during export:"
             echo "  - Non-manifold edges (holes in mesh)"
@@ -56,6 +63,7 @@ while [[ $# -gt 0 ]]; do
             echo "Example:"
             echo "  export-stl.sh model.scad"
             echo "  export-stl.sh model.scad --output print_ready.stl"
+            echo "  export-stl.sh model.scad -D 'mode=\"fit_test\"' --output model_fit.stl"
             exit 0
             ;;
         -*)
@@ -100,6 +108,7 @@ echo ""
 # Build OpenSCAD command
 CMD=("$OPENSCAD")
 CMD+=("--export-format" "$FORMAT")
+CMD+=("${DEFINES[@]}")
 CMD+=("-o" "$OUTPUT")
 CMD+=("$INPUT")
 

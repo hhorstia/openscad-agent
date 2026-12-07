@@ -11,6 +11,7 @@ COLORSCHEME="Cornfield"
 RENDER_MODE="preview"
 OUTPUT=""
 CAMERA=""
+DEFINES=()
 
 # OpenSCAD path (macOS default; override with the OPENSCAD env var)
 OPENSCAD="${OPENSCAD:-/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD}"
@@ -55,6 +56,11 @@ while [[ $# -gt 0 ]]; do
             RENDER_MODE="preview"
             shift
             ;;
+        -D)
+            [[ $# -ge 2 ]] || { echo "Error: -D needs a value, e.g. -D 'mode=\"fit_test\"'"; exit 1; }
+            DEFINES+=("-D" "$2")
+            shift 2
+            ;;
         --help|-h)
             echo "Usage: render-scad.sh <input.scad> [options]"
             echo ""
@@ -65,9 +71,11 @@ while [[ $# -gt 0 ]]; do
             echo "  --colorscheme <name>  Color scheme (default: Cornfield)"
             echo "  --render              Full render mode (slower, accurate)"
             echo "  --preview             Preview mode (faster, default)"
+            echo "  -D <var=value>        Override a variable in the .scad file (repeatable)"
             echo ""
             echo "Example:"
             echo "  render-scad.sh model.scad --size 1024x768"
+            echo "  render-scad.sh model.scad -D 'mode=\"fit_test\"' --output model_fit.png"
             exit 0
             ;;
         -*)
@@ -119,6 +127,7 @@ if [[ "$RENDER_MODE" == "preview" ]]; then
     CMD+=("--preview")
 fi
 
+CMD+=("${DEFINES[@]}")
 CMD+=("-o" "$OUTPUT")
 CMD+=("$INPUT")
 
