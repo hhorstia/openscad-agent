@@ -1,1 +1,4 @@
 .claude/settings.local.json
+
+# Design projects (models/<project>/) are kept out of the tooling repo
+models/*

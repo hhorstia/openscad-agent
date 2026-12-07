@@ -60,10 +60,15 @@ The agent will:
 │       ├── openscad/          # Main modeling skill
 │       ├── preview-scad/      # PNG rendering skill
 │       └── export-stl/        # STL export with validation
+├── models/                    # One folder per design project (gitignored)
+│   └── <project>/             # .scad versions, previews and exports
 ├── tests/                     # Tests for the skill scripts
-├── CLAUDE.md                  # Agent instructions
-└── *.scad / *.png / *.stl     # Generated models, previews, and exports
+└── CLAUDE.md                  # Agent instructions
 ```
+
+Design files go in `models/<project>/`, for example `models/phone_stand/`. The whole `models/` folder is gitignored,
+so designs never end up in the tooling's history. If you want to keep a project's history, make its folder a git
+repository of its own.
 
 ## Testing
 

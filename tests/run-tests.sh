@@ -218,6 +218,17 @@ test_scripts_work_through_a_symlinked_skills_dir() {
     [[ -f model_001.png ]] || fail "expected model_001.png in the current folder"
 }
 
+# --- repository layout ---
+
+# Design files live in models/<project>/ and must never be committed with the tooling.
+test_models_folder_is_gitignored() {
+    local repo="$TESTS_DIR/.."
+    for path in models/phone_stand/phone_stand_001.scad models/phone_stand/phone_stand_001.png \
+                models/phone_stand/phone_stand_001.stl models/notes.md; do
+        git -C "$repo" check-ignore -q --no-index "$path" || fail "expected $path to be gitignored"
+    done
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^test_' | grep -v '^test_case$'); do
     test_case "$t"
 done

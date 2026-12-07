@@ -41,6 +41,13 @@ It does not inspect the mesh itself, so PASSED means OpenSCAD reported no warnin
 
 **When to use:** After iterating on the design and confirming it looks right in previews.
 
+## Where Models Go
+
+Each design project lives in its own folder, `models/<project>/` (e.g. `models/phone_stand/`). Create the folder if
+needed, `cd` into it, and run all skill scripts from there, so the `.scad`, `.png` and `.stl` files are read and
+written in that folder. Never put model files in the repository root. The `models/` folder is gitignored, so model
+files are never committed to this repository.
+
 ## File Naming Convention
 
 ```
