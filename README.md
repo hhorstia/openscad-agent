@@ -103,6 +103,10 @@ STATUS: PASSED - OpenSCAD reported no geometry warnings
 RESULT: Export successful
 ```
 
+## Roadmap
+
+Planned improvements are listed in [ROADMAP.md](ROADMAP.md).
+
 ## License
 
 MIT
