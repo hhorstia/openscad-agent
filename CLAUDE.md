@@ -75,19 +75,29 @@ When creating 3D models:
 
 ## Printability Guidelines
 
-When designing for 3D printing:
+Starting points for functional parts. Values the user has measured on their own printer take precedence. The full
+guide, with notes per part type, materials and sources, is the openscad skill's `references/design-practices.md`;
+read it before starting a new model.
 
-- **Minimum wall thickness**: 0.4mm (single extrusion width)
-- **Overhangs**: Keep under 45° or add supports/chamfers
+- **Real dimensions first**: ask for measured sizes of anything the part must fit; measure tapers at two points
+- **Walls**: at least two extrusion widths (about 0.8mm); load-bearing walls about 1.2-2mm (3+ perimeters). A single
+  0.4mm line prints but is not a functional wall
+- **Orientation**: put bending and tension along the layers, not across them; state the intended print orientation
+- **Clearance per side**: press fit 0-0.1mm, snug removable 0.1-0.2mm, sliding 0.3-0.5mm; holes need extra allowance
+- **Horizontal holes**: teardrop profile with a 45° top
+- **Bottom edges and hole bottoms**: 0.3-0.5mm 45° chamfer against elephant foot
+- **Overhangs**: keep at or under 45°; chamfers, not fillets, on downward-facing edges
 - **Bridging**: Short bridges (<10mm) print better
+- **Load points**: fillet inside corners; stiffen with ribs and gussets rather than thickness
 - **Connected parts**: All geometry must be connected or touching the bed
-- **Tolerances**: Add 0.2-0.5mm clearance for parts that fit together
 - **Manifold geometry**: All shapes must be closed solids (no holes in mesh)
 
 ## OpenSCAD Tips
 
-- Use `$fn` to control curve smoothness (higher = smoother, slower)
-- Use `module` to create reusable components
+- Put key dimensions and a `clearance` variable at the top of the file as named variables
+- Use `$fa = 1; $fs = 0.4;` for curve smoothness rather than a low global `$fn`
+- Let cutting shapes in `difference()` extend a small named `eps` past the surfaces they cut
+- Use `module` to create reusable components, e.g. teardrop holes, bottom chamfers and nut traps
 - Use `difference()` to subtract shapes, `union()` to combine
 - Use `translate()`, `rotate()`, `scale()` for positioning
 - Use `hull()` for organic shapes and smooth transitions

@@ -18,6 +18,15 @@ They use the `preview-scad` skill's script, so that skill must be installed next
 
 ## Workflow
 
+### 0. Before a New Model
+
+Read the design guide at `${CLAUDE_SKILL_DIR}/references/design-practices.md`. It covers fits, wall thickness,
+orientation, fasteners and materials, with notes for each kind of part. Then make sure you know:
+
+- the measured dimensions of everything the part must fit (ask the user; don't guess)
+- the material, the print orientation and how the part will be loaded
+- the clearance the user has measured for their printer, if any
+
 ### 1. Determine the Next Version Number
 
 Before creating a new .scad file, find existing versions:
@@ -119,6 +128,7 @@ Once the design looks correct in PNG previews:
 ## Tips
 
 - Start simple and add complexity in iterations
+- For parts with a critical fit, offer a fit-test slice (`-D 'mode="fit_test"'`) before the full print
 - Use meaningful model names that describe the object
 - Keep each version's changes focused on specific improvements
 - Document what changed between versions in your response to the user

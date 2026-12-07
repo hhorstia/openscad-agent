@@ -210,6 +210,18 @@ test_skill_script_paths_resolve_and_are_allowed() {
     done
 }
 
+# Any file a skill points at through ${CLAUDE_SKILL_DIR} (scripts, reference docs) must exist.
+test_skill_file_references_exist() {
+    local skill_md skill_dir ref
+    for skill_md in "$SCRIPTS"/*/SKILL.md; do
+        skill_dir=$(dirname "$skill_md")
+        while IFS= read -r ref; do
+            [[ -n "$ref" ]] || continue
+            [[ -e "$skill_dir${ref#\$\{CLAUDE_SKILL_DIR\}}" ]] || fail "$skill_md: $ref does not exist"
+        done < <(grep -o '\${CLAUDE_SKILL_DIR}/[^"` )]*' "$skill_md" | sort -u)
+    done
+}
+
 test_scripts_work_through_a_symlinked_skills_dir() {
     ln -s "$SCRIPTS" linked-skills
     run linked-skills/preview-scad/scripts/render-scad.sh model.scad --output model_001.png
