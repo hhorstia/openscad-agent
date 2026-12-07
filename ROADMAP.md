@@ -21,9 +21,14 @@ Items that would need a new tool installed say so, so the dependency can be agre
 | 5 | [Per-model changelog](#5-per-model-changelog) | b | No | |
 | 6 | [Parameters](#6-parameters) | a, b | No | |
 | 7 | [Slicer stats](#7-slicer-stats) | a | Yes (slicer CLI) | 1 |
+| 8 | [Show OpenSCAD errors and warnings](#8-show-openscad-errors-and-warnings) | a, b | No | |
 
-The mesh check comes first because "PASSED" is the pipeline's main promise and currently its least reliable part.
-Dimension overlay reuses its STL parsing.
+Item 8 is small and closes a gap in the current scripts, so it is a good first step. After it, the mesh check comes
+first because "PASSED" is the pipeline's main promise and currently its least reliable part. Dimension overlay reuses
+its STL parsing.
+
+Several items include ideas from forks of the upstream repo, reviewed in December 2026; each names its source fork.
+None of those forks has a LICENSE file, so take the ideas only and write the code from scratch.
 
 ---
 
@@ -40,7 +45,17 @@ bed, or be too large for the printer.
   coordinates, so edges can be matched by their text.
 - **Bounding box:** report width, depth and height, and warn when the model is larger than a configured bed size.
 - **On the bed:** warn when the lowest point isn't at Z = 0.
-- **Floating parts:** count connected components, and warn when there is more than one.
+- **Floating parts:** count connected components, and warn when there is more than one. Keep this a warning, not a
+  failure, because sealed internal voids and deliberate multi-part plates are legitimate.
+- **More checks, also in `awk`** (ideas from wbeard/openscad-agent's `validate-stl.py`): fail on edges shared by more
+  than two triangles, on inconsistent winding (each directed edge must appear exactly once), and on volume <= 0 (sum of
+  signed tetrahedra); warn on zero-area triangles.
+- **Its own script:** put the check in `check-stl.sh <file.stl>`, which `export-stl.sh` calls, so it can be re-run on
+  an existing STL. Exit 0 for pass, 2 for fail, 1 for usage or tool errors. Print one `FAIL:` or `WARN:` line per
+  problem, each with a fix hint, e.g. "edge shared by more than two faces: shapes touch along one edge; overlap them
+  by 0.01 mm and union()".
+- **Never pass by default:** if a check can't run, report that as an error, not PASSED. wbeard's validator falls back
+  to PASS when its Python library is missing, the same mistake the export script used to make.
 
 **Open questions:**
 - Where does the printer's bed size come from: a config file in the repo, an env var, or a script option?
@@ -59,6 +74,12 @@ scale mistakes, such as a 10 cm phone stand that came out at 10 mm.
 **Approach:**
 - Start with text: `render-scad.sh` also prints the bounding box, which the agent reads anyway. This reuses the parsing
   from item 1.
+- Add an expected-size check (idea from wbeard/openscad-agent): `export-stl.sh --expect-size X,Y,Z [--tolerance mm]`
+  (default 0.5 mm) fails the export when the measured size differs by more than the tolerance on any axis. This makes
+  the size comparison a check that can't be forgotten. Reject input that isn't exactly three numbers, and never report
+  PASSED when the size check couldn't run.
+- The `/openscad` skill gets an "exact dimensions first" step: collect the critical sizes (from the request, a
+  datasheet or a measurement) before modelling, and pass them as `--expect-size` on export.
 - Later, if useful, draw the numbers onto the PNG. That needs an image tool (ImageMagick or Python Pillow).
 
 **Open questions:**
@@ -75,16 +96,28 @@ against the request.
 **Why:** One auto-chosen angle hides the back and underside, which is where overhangs, gaps and misplaced parts tend
 to be.
 
-**Approach:**
-- Add a `--views` option that runs OpenSCAD once per camera angle, using `--camera` with fixed rotations.
-- Simplest version: write separate files (`model_001_front.png`, …) and have the agent read all of them.
-- Nicer version: combine them into one 2×2 image. That needs an image tool.
+**Approach** (design from wbeard/openscad-agent):
+- Add `--views std|<list>` to `render-scad.sh`, where `std` is iso, front, right and top, and `bottom`, `back` and
+  `left` are also available. Two other forks (benklop, arielagor) kept adding underside and lid-interior views by hand,
+  so `bottom` matters for parts printed face-down.
+- Each view uses a rotation-only camera with the existing `--viewall --autocenter`, so OpenSCAD frames the model
+  itself. Rotations matching OpenSCAD's own view presets: iso `55,0,25`, front `90,0,0`, right `90,0,90`,
+  back `90,0,180`, left `90,0,270`, top `0,0,0`, bottom `180,0,0`.
+- Write separate files (`<base>_<view>.png`) and end by listing every file for the agent to read. This needs no new
+  tool; combining them into one image can come later if useful.
+- After each multi-view render, the `/openscad` skill has the agent go through a short checklist before editing code
+  (also from wbeard): completeness (every requested feature visible in some view), placement (XY offsets in the top
+  view, height and flipped parts in front/side), obvious printability problems (floating parts, large unsupported
+  overhangs, features fused by accident), and regressions against the previous version's views. Sizes and wall
+  thickness stay with items 1 and 2, because a picture can't measure them.
+- Fix the `--camera` help text at the same time: it labels the 7 values as `x,y,z,tx,ty,tz,d`, but OpenSCAD's
+  7-value form is translate x,y,z, rotate x,y,z, distance.
 
 **Open questions:**
-- Separate PNGs or one combined image? One image costs the agent fewer reads, but adds a dependency.
 - Should multi-view become the default, or stay an option because of the extra render time?
 
-**Done when:** one command produces all views, and the `/openscad` workflow uses it for every iteration.
+**Done when:** one command produces all views, and the `/openscad` workflow uses it, with the checklist, for every
+iteration.
 
 ## 4. Side-by-side comparison
 
@@ -117,6 +150,12 @@ an earlier version.
 - Option B: one `<model>_changelog.md` per model that the agent adds to each iteration. Easier to read in one place.
 - Either way, the `/openscad` skill instructions tell the agent to write the entry, and `version-scad.sh` can print
   the latest entries.
+- Each entry follows a fixed template: the intent, each changed parameter as `name: old -> new` with its reason or
+  source (datasheet, fit test, print failure), and any print or fit-test result the user reports ("bridging sagged",
+  "tab bottomed out"). Print results are the one thing renders and mesh checks can't show, so the skill asks for the
+  previous version's print result before starting a new one, and `version-scad.sh` can add an empty template.
+  Seen in onewheelskyward/openscad-agent (header comments in a few of its files) and benklop/esp8266-2-relay-box (in
+  commit messages).
 
 **Open questions:**
 - Header comment or separate file?
@@ -132,11 +171,22 @@ version. It also allows printing variants, such as one phone stand per phone mod
 
 **Approach:**
 - The `/openscad` skill tells the agent to put key dimensions at the top of the file as OpenSCAD Customizer parameters.
-- `render-scad.sh` and `export-stl.sh` get a `--set name=value` option that passes OpenSCAD's `-D` flag.
+- `render-scad.sh` and `export-stl.sh` accept `-D name=value`, passed straight to OpenSCAD (added to both scripts in
+  December 2026). What's left is the skill convention and the variant naming below.
 - Optionally, support OpenSCAD's parameter-set JSON files (`-p file.json -P set`) for named variants.
+- **`-D` also picks a part** (idea from benklop/esp8266-2-relay-box, which added `-D` to its export script for this):
+  without it, exporting a box and its lid separately means editing the file. Document that string values need inner
+  double quotes, e.g. `-D 'PART="lid"'`.
+- **Multi-part convention** (seen in onewheelskyward/openscad-agent and benklop/esp8266-2-relay-box): models with
+  several printable parts use a top-level `PART` variable, one module per part, and an optional preview-only `"all"`
+  value that lays the parts out side by side. `export-stl.sh --parts box,lid` exports each part to
+  `<name>_<ver>_<part>.stl` and checks each one separately. The preview layout is never exported, so item 1's
+  floating-parts warning stays meaningful and no part gets left out because of a default value.
+- **Naming:** parts and parameter variants get a name suffix (`_lid`, `_w80`), not a new version number. A new version
+  number means the design changed.
 
 **Open questions:**
-- Does a parameter change create a new version number, or only a new output name like `phone_stand_003_w80.stl`?
+- How should the variant suffix be built from `-D` values when several are set?
 
 **Done when:** a model can be rendered and exported with changed parameters from the command line, and the skill
 documents the convention.
@@ -159,6 +209,38 @@ documents the convention.
 
 **Done when:** `/export-stl` (or a new `/slice-check` skill) reports print time and filament for a given profile,
 and handles a missing slicer cleanly.
+
+## 8. Show OpenSCAD errors and warnings
+
+**What:** `/preview-scad` and `/export-stl` show OpenSCAD's `ERROR:` and `WARNING:` lines even when OpenSCAD succeeds
+and writes its output file. Any `ERROR:` line counts as a failure.
+
+**Why:** `render-scad.sh` throws away OpenSCAD's output when the render succeeds, so warnings such as unknown variables
+or modules never reach the agent, and a preview can be an empty image after an evaluation error. `export-stl.sh`
+searches only for warnings, never for `ERROR:`. The earlier script fixes didn't cover this.
+
+**Approach** (idea from wbeard/openscad-agent):
+- Keep the exit-code check, and also look for diagnostic lines starting with `ERROR:`, `WARNING:` or `TRACE:`.
+  Matching only at the start of a line keeps text the model prints with `echo()` from counting.
+- Fail on `ERROR:`. Print warnings, and if the list is cut short, say how many lines were left out.
+
+**Open questions:**
+- Can real OpenSCAD exit 0 while printing `ERROR:` lines? Check with the installed version before deciding how strict
+  to be.
+
+**Done when:** stub tests cover both cases: a successful run with an `ERROR:` line fails, and one with a `WARNING:`
+line succeeds and shows the warning.
+
+---
+
+## Ideas from the forks not to adopt
+
+- **Broad permission patterns** such as `Bash(*python*)`, `Bash(*blender*)` and `Bash(*openscad*)` in `allowed-tools`
+  (wbeard, arielagor, aroberts). They pre-approve any command containing those words. Removing `allowed-tools`
+  entirely (krhougs) has the same problem.
+- **Replacing CLAUDE.md with AGENTS.md** (wbeard). Claude Code doesn't load AGENTS.md by default.
+- **A per-session `docs/decisions` log that agents must read and write** (arielagor, aroberts). Change history
+  belongs per model (item 5).
 
 ---
 
